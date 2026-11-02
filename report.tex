@@ -1,0 +1,285 @@
+% =====================================================================
+%  CT5228 Principles of Machine Learning -- Assignment 2
+%  Clustering cardiac health records: K-Means vs Agglomerative (Ward)
+%  Author: Beniamino Osculati (26104723)
+%  Compile with: pdflatex report.tex  (twice, for references)
+%  Figures are produced by heart_clustering.py into ./figures/
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx} % Times font (standard for academic papers)
+\usepackage{courier} % Courier for code names
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}    % [H] keeps a float exactly where it is written
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+% Compact layout so the report fits in 4 A4 pages (references included)
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em} % avoid lines overflowing the margin
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+
+% ---------------------------------------------------------------------
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Finding Cardiac Risk Profiles without Labels: K-Means vs.\ Agglomerative Clustering on Heart Failure Records}\\[6pt]
+  \begin{tabular}{l@{\quad}l}
+    \textbf{Name:} Beniamino Osculati & \textbf{Student ID:} 26104723\\
+    \textbf{Assignment:} CT5228 Principles of Machine Learning - Assignment 2 & \textbf{Date:} \today
+  \end{tabular}
+\end{center}
+\vspace{-4pt}
+
+% =====================================================================
+\section{Understanding the Dataset}
+% =====================================================================
+\subsection{Dataset}
+The file contains \textbf{299 heart-failure patients} and 13 columns. It matches the public heart-failure clinical records
+collected at the Faisalabad Institute of Cardiology~\cite{ahmad2017,chicco2020}, without the outcome column and with
+missing values added. The \textbf{11 clinical features} are six continuous measurements (age, creatinine phosphokinase
+(CPK), ejection fraction (EF), platelets, serum creatinine, serum sodium) and five binary indicators (anaemia, diabetes,
+high blood pressure, sex, smoking). \texttt{patient\_id} is an identifier and \texttt{time} is the follow-up period, not a
+health measurement, so both are excluded. Every feature has \textbf{29 missing values (9.7\%)}, spread so that
+\textbf{211 of 299 rows (71\%)} have at least one gap. CPK and serum creatinine are strongly right-skewed (skewness 4.7 and
+4.9; CPK ranges 23--7{,}861\,mcg/L) and platelets moderately (1.6). Some values recur suspiciously often (CPK = 582 in 43
+rows, platelets = 263{,}358 in 25 rows), which suggests they were imputed in the original source.
+
+\subsection{Why clustering}
+There is no label (no outcome, diagnosis or risk score), so supervised learning is not possible. The clinical question,
+\emph{``which patients look alike, and which groups need more attention?''}, is exactly what \textbf{clustering}
+answers: it groups patients whose measurements are more similar to each other than to the rest~\cite{bishop2006,slides}.
+The groups can then be profiled and handed to clinicians for \textbf{risk stratification}, \textbf{resource allocation}
+(monitoring intensity) and population-level insight, without needing labelled outcomes.
+
+\subsection{Features likely to drive the clusters}
+Distance-based clustering is driven by the features that vary most \emph{together}. After scaling, the first principal
+component (24\% of variance) is dominated by \textbf{serum creatinine} (loading +0.62), \textbf{serum sodium} ($-$0.56),
+\textbf{ejection fraction} ($-$0.38) and \textbf{age} (+0.30): a \emph{cardio-renal severity} axis, consistent with the
+clinical literature, where EF and serum creatinine alone predict survival in this cohort~\cite{chicco2020}. The second
+component (19\%) contrasts \textbf{age and EF} with \textbf{CPK}. The binary indicators have similar prevalence everywhere
+(e.g.\ diabetes 41\%, anaemia 44\%), so \textbf{diabetes is expected to have little influence}; we verify this in Section~5 (Table~\ref{tab:profiles}).
+
+% =====================================================================
+\section{Data Pre-processing}
+% =====================================================================
+\begin{enumerate}
+  \item \textbf{Feature selection:} clustering uses the \textbf{six continuous clinical measurements}. Including the five
+        binary columns as 0/1 values was tested and rejected: their 0/1 jumps dominate Euclidean distance, and K-Means then
+        simply split patients by \emph{sex and smoking} (clusters 97\% male/1\% smokers, 12\% male/0\% smokers, 98\% male/100\%
+        smokers), which carries no clinical risk information. The binary features are kept for \textbf{profiling} the
+        clusters afterwards.
+  \item \textbf{Missing values:} deleting incomplete rows would discard 71\% of patients, so values were imputed with the
+        \textbf{median} of each continuous feature (robust to the heavy skew, unlike the mean) and the \textbf{mode} of each
+        binary feature. A sensitivity check with \textbf{k-NN imputation} (k = 5) gave clusters that largely agree with the
+        median approach (Rand index = 0.86, i.e.\ 86\% of patient pairs grouped the same way).
+  \item \textbf{Log transform} of CPK, serum creatinine and platelets. Without it, a few extreme patients form their own cluster
+        (K-Means produced a 6-patient cluster of extreme values), because squared distances amplify outliers~\cite{slides}.
+        Outliers were \emph{not deleted}: very high creatinine is clinically real and important.
+  \item \textbf{Standardisation} (z-score) of all six features. Units differ by orders of magnitude (platelets
+        $\sim$10$^5$ vs.\ creatinine $\sim$1), and unscaled, the largest-range feature would dominate every
+        distance~\cite{slides}.
+\end{enumerate}
+
+% =====================================================================
+\section{Applying Clustering Algorithms}
+% =====================================================================
+\textbf{K-Means (partition-based)~\cite{macqueen1967}.} K-Means chooses K centroids and alternates two steps:
+(i) assign each patient to the nearest centroid (Euclidean distance); (ii) move each centroid to the mean of its patients.
+This repeats until assignments stop changing, minimising the within-cluster sum of squares (WCSS, inertia). The result
+depends on initialisation and can be a local optimum, so we used k-means++ seeding with \textbf{50 restarts}, keeping
+the lowest-WCSS solution. With one start, repeated runs agreed only moderately (mean Rand index = 0.77); with 50 restarts
+they were almost identical (0.97).
+
+\textbf{Agglomerative hierarchical clustering with Ward linkage~\cite{ward1963}.} Each patient starts as its own cluster,
+and the two clusters whose merger \emph{increases total within-cluster variance the least} are merged, repeatedly, until
+one cluster remains. The resulting \textbf{dendrogram} (Fig.~\ref{fig:sel}, right) can be cut at any level, so K need not
+be fixed in advance, and the method is deterministic. Ward linkage was chosen because \textbf{average} and
+\textbf{complete} linkage only isolated outliers (cluster sizes 295/3/1 and 274/15/10), which is useless for stratification.
+
+\textbf{Suitability.} K-Means is fast, scales well and gives directly interpretable \emph{centroid profiles}, but assumes
+compact, spherical clusters of similar size and needs K in advance. Ward shares a similar variance-minimising objective,
+but its merge history (the dendrogram) shows how patient groups nest, which clinicians can inspect. However, its early
+merges cannot be undone (a greedy procedure), and it is $O(n^2)$ in memory, which is fine for 299 patients.
+
+\textbf{Choosing K.} Algorithms were run for K = 2--10 (Fig.~\ref{fig:sel}). The elbow curve bends gradually, with no
+sharp elbow. The silhouette peaks at \textbf{K = 2} (0.20), but K = 2 only separates ``sicker'' from ``less sick''
+patients. Beyond K = 2 the metrics give no clear optimum: the K-Means silhouette rises slightly again (0.14--0.16 for
+K = 4--6, vs.\ 0.13 at K = 3), and the Davies-Bouldin index falls steadily as K grows (2.09 at K = 2, 1.99 at K = 3,
+1.39 at K = 10) because smaller clusters are always tighter, so on its own it would always favour more clusters. We
+therefore chose \textbf{K = 3 for clinical interpretability}: the differences in silhouette are small, the K = 3 cut is
+visible in the dendrogram, it adds a clinically distinct group (Section~5), and three groups are few enough for
+clinicians to act on. Domain-guided choice of K is recommended when the elbow and silhouette are
+inconclusive~\cite{slides}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/selection.pdf}
+  \vspace{-14pt}
+  \caption{Choosing K: K-Means elbow curve (left), silhouette for both algorithms (centre), Ward dendrogram truncated to the top 20 merges with the K = 3 cut (right).}
+  \label{fig:sel}
+\end{figure}
+
+\textbf{Visualisation.} Fig.~\ref{fig:clu} projects the patients onto the first two principal components (43\% of the
+variance) and colours them by cluster. Cluster A (red) lies to the right along the cardio-renal severity axis for both
+algorithms; B and C mainly differ along PC2.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/clusters.pdf}
+  \vspace{-14pt}
+  \caption{Clusters in the space of the first two principal components. Hierarchical clusters were relabelled to match the K-Means cluster they overlap most.}
+  \label{fig:clu}
+\end{figure}
+
+% =====================================================================
+\section{Cluster Evaluation}
+% =====================================================================
+No ground truth is available, so evaluation relies on \textbf{internal} metrics~\cite{slides}: \textbf{silhouette}
+(cohesion vs.\ separation, $-1$ to $+1$, higher is better)~\cite{rousseeuw1987}, \textbf{WCSS} (lower is tighter),
+\textbf{Dunn index} (smallest distance between clusters / largest distance within a cluster, higher is
+better)~\cite{slides} and the \textbf{Davies-Bouldin index} suggested in the assignment brief (average similarity of each
+cluster to its most similar one, lower is better)~\cite{davies1979}. The \textbf{Rand index}, an external metric that
+normally compares clusters with true labels~\cite{slides}, is used here to measure \textbf{agreement between the two
+algorithms}: the fraction of patient pairs that both partitions treat the same way (together or apart; 1 = identical).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Internal evaluation with K = 3 on the same pre-processed data (best value in bold).}
+\label{tab:metrics}
+\begin{tabular}{lccccc}
+\toprule
+Algorithm & Silhouette $\uparrow$ & WCSS $\downarrow$ & Davies-Bouldin $\downarrow$ & Dunn $\uparrow$ & Cluster sizes (A/B/C) \\
+\midrule
+K-Means & \textbf{0.133} & \textbf{1353} & \textbf{1.99} & 0.057 & 61 / 105 / 133 \\
+Agglomerative (Ward) & 0.097 & 1441 & 2.29 & \textbf{0.077} & 72 / 138 / 89 \\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+\textbf{Comparative analysis.} K-Means scores better on silhouette, WCSS and Davies-Bouldin. This is expected, because
+it directly optimises WCSS, while Ward builds clusters greedily and cannot reassign patients. Ward has a slightly higher
+Dunn index, but both values are tiny: the Dunn index depends on the single closest pair of patients in different clusters,
+so overlapping clusters drive it towards zero. The two partitions are \textbf{related but not identical}: they place 73\%
+of patients in the matching cluster, with a \textbf{Rand index of 0.70}. Agreement is strongest
+for the high-risk group: 49 of the 61 K-Means cluster-A patients are also in Ward's cluster A, and both versions have
+markedly reduced EF and raised creatinine (Table~\ref{tab:profiles}). The algorithms disagree mostly on how to split the
+remaining patients between B and C.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/silhouette.pdf}
+  \vspace{-14pt}
+  \caption{Silhouette value of every patient, sorted within each cluster (dashed line: average). Values below 0 mean the patient is, on average, closer to another cluster than to its own.}
+  \label{fig:sil}
+\end{figure}
+
+\textbf{Cluster-by-cluster quality.} The average silhouette hides large differences between clusters
+(Fig.~\ref{fig:sil}). For K-Means, cluster B is the most cohesive (mean 0.18, no negative values) and C is close behind
+(0.13, 4\% negative), while the high-risk cluster A has the lowest mean (0.07) and \textbf{30\% of its patients have
+negative values}. For Ward, only C is cohesive (0.18, 1\% negative); A and B both have about 30\% negative values, which
+explains its lower overall score. Cluster A is therefore \textbf{reproducible but not compact}: its core is found by both
+algorithms, but its patients are spread along the tail of the severity axis (Fig.~\ref{fig:clu}), and those near its
+boundary resemble B or C patients. Clinically, borderline cluster-A patients should be reviewed individually rather than
+labelled automatically.
+
+\textbf{What this says about the data.} All silhouette values are low (0.10--0.20), meaning the data \textbf{does not
+contain well-separated natural groups}. Patient health varies along a \emph{continuum}, especially the cardio-renal axis,
+and the clusters are best read as \textbf{regions of that continuum}, not distinct diseases. The robustness checks support
+this. The high-risk cluster is reproduced by both algorithms and by both imputation methods (55 of its 61 patients keep
+their cluster under k-NN imputation), while the B/C boundary depends on the algorithm. Clinically, the dominant structure in this cohort is \textbf{kidney and cardiac function} (creatinine,
+sodium, EF), not diabetes, smoking or sex.
+
+% =====================================================================
+\section{Interpretation and Usefulness}
+% =====================================================================
+\begin{table}[!htbp]
+\centering\small
+\caption{Cluster profiles for clinicians: medians for measurements, percentages for conditions (imputed data).}
+\label{tab:profiles}
+\begin{tabular}{lccc@{\qquad}ccc}
+\toprule
+& \multicolumn{3}{c}{K-Means} & \multicolumn{3}{c}{Agglomerative (Ward)}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+Feature & A & B & C & A & B & C \\
+\midrule
+Patients (n) & 61 & 105 & 133 & 72 & 138 & 89 \\
+Age (years) & \textbf{67} & 63 & 55 & \textbf{64} & 63 & 50 \\
+Ejection fraction (\%) & \textbf{30} & 40 & 35 & \textbf{25} & 38 & 38 \\
+Serum creatinine (mg/dL) & \textbf{1.8} & 1.1 & 1.0 & \textbf{1.7} & 1.1 & 1.0 \\
+Serum sodium (mEq/L) & \textbf{134} & 137 & 137 & \textbf{134} & 137 & 137 \\
+CPK (mcg/L) & 211 & 135 & \textbf{582} & 222 & 202 & \textbf{582} \\
+Platelets (k/mL) & 244 & 261 & 261 & 254 & 246 & 263 \\
+Anaemia / Diabetes / High BP (\%) & 41 / 39 / 33 & 46 / 36 / 39 & 34 / 37 / 26 & 46 / 38 / 32 & 44 / 36 / 33 & 28 / 39 / 32 \\
+\bottomrule
+\end{tabular}
+\vspace{-4pt}
+\end{table}
+
+\textbf{Interpretability.} The clusters translate into profiles that clinicians can recognise (Table~\ref{tab:profiles},
+Fig.~\ref{fig:prof}):
+\begin{itemize}
+  \item \textbf{Cluster A, cardio-renal high risk (about 20\% of patients):} older, with the \textbf{lowest ejection fraction}
+        (median 25--30\%), \textbf{raised serum creatinine} and \textbf{low sodium}. These are the markers that predict mortality
+        in this cohort~\cite{chicco2020,ahmad2017}.
+  \item \textbf{Cluster B, older but stable (about 35--45\%):} similar age, but better EF and normal kidney markers;
+        lower apparent risk.
+  \item \textbf{Cluster C, younger with raised CPK (about 30--45\%):} the youngest group, with normal kidney markers and
+        elevated CPK (an enzyme released by muscle damage), possibly reflecting a recent cardiac event. Part of its
+        separation comes from the recurring CPK value 582 noted in Section~1.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/profiles.pdf}
+  \vspace{-14pt}
+  \caption{How far each K-Means cluster's average sits from the average patient, per measurement (in standard deviations).}
+  \label{fig:prof}
+\end{figure}
+Diabetes, high blood pressure and smoking are spread almost evenly across the clusters, so on their own they do
+\emph{not} separate risk groups here.
+
+\textbf{Real-world use.} A clinic could (i) assign each new patient to the nearest centroid at admission and flag
+cluster-A patients for \textbf{closer monitoring}, early nephrology/cardiology review or medication review;
+(ii) plan \textbf{resources} (follow-up frequency, beds, specialist time) from the cluster sizes; and (iii) design
+\textbf{targeted interventions}, e.g.\ renal-protection pathways for A and secondary-prevention programmes for C.
+
+\textbf{Limitations.} The clusters are \textbf{weakly separated} and come from a small, single-centre cohort. They have not
+been validated against outcomes, so they are a decision-support aid to be reviewed by clinicians, not a diagnosis. Before
+deployment they should be checked against outcome data (e.g.\ mortality during follow-up) and on an external cohort. The
+data-quality issues (missing values, repeated imputed values) should be resolved at the source.
+
+% =====================================================================
+\small
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{ahmad2017} T.~Ahmad, A.~Munir, S.~H.~Bhatti, M.~Aftab, M.~A.~Raza, ``Survival analysis of heart failure patients:
+  A case study,'' \emph{PLoS ONE}, vol.~12, no.~7, e0181001, 2017.
+\bibitem{chicco2020} D.~Chicco, G.~Jurman, ``Machine learning can predict survival of patients with heart failure from serum
+  creatinine and ejection fraction alone,'' \emph{BMC Medical Informatics and Decision Making}, vol.~20, 16, 2020.
+\bibitem{slides} I.~Ullah, \emph{CT5228 Principles of Machine Learning}, lecture slides, Weeks 4--7 (similarity, clustering,
+  evaluation), University of Galway, 2026.
+\bibitem{bishop2006} C.~M.~Bishop, \emph{Pattern Recognition and Machine Learning}, Springer, 2006.
+\bibitem{macqueen1967} J.~MacQueen, ``Some methods for classification and analysis of multivariate observations,''
+  \emph{Proc. 5th Berkeley Symp. on Mathematical Statistics and Probability}, pp.~281--297, 1967.
+\bibitem{ward1963} J.~H.~Ward, ``Hierarchical grouping to optimize an objective function,'' \emph{J. American Statistical
+  Association}, vol.~58, no.~301, pp.~236--244, 1963.
+\bibitem{rousseeuw1987} P.~J.~Rousseeuw, ``Silhouettes: a graphical aid to the interpretation and validation of cluster
+  analysis,'' \emph{J. Computational and Applied Mathematics}, vol.~20, pp.~53--65, 1987.
+\bibitem{davies1979} D.~L.~Davies, D.~W.~Bouldin, ``A cluster separation measure,'' \emph{IEEE Trans. Pattern Analysis and
+  Machine Intelligence}, vol.~1, no.~2, pp.~224--227, 1979.
+\end{thebibliography}
+
+\end{document}

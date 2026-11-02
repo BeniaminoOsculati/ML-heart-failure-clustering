@@ -1,0 +1,424 @@
+{
+ "shape": [
+  299,
+  13
+ ],
+ "missing_per_col": {
+  "age": 29,
+  "anaemia": 29,
+  "creatinine_phosphokinase": 29,
+  "diabetes": 29,
+  "ejection_fraction": 29,
+  "high_blood_pressure": 29,
+  "platelets": 29,
+  "serum_creatinine": 29,
+  "serum_sodium": 29,
+  "sex": 29,
+  "smoking": 29,
+  "time": 29,
+  "patient_id": 0
+ },
+ "rows_with_missing": 211,
+ "skew": {
+  "age": 0.42,
+  "creatinine_phosphokinase": 4.67,
+  "ejection_fraction": 0.49,
+  "platelets": 1.61,
+  "serum_creatinine": 4.92,
+  "serum_sodium": -1.02
+ },
+ "binary_prevalence": {
+  "anaemia": 43.7,
+  "diabetes": 41.1,
+  "high_blood_pressure": 35.6,
+  "sex": 64.1,
+  "smoking": 30.0
+ },
+ "describe": {
+  "age": {
+   "count": 270.0,
+   "mean": 60.93,
+   "std": 11.84,
+   "min": 40.0,
+   "25%": 52.0,
+   "50%": 60.0,
+   "75%": 70.0,
+   "max": 95.0
+  },
+  "creatinine_phosphokinase": {
+   "count": 270.0,
+   "mean": 574.27,
+   "std": 958.53,
+   "min": 23.0,
+   "25%": 119.5,
+   "50%": 250.0,
+   "75%": 582.0,
+   "max": 7861.0
+  },
+  "ejection_fraction": {
+   "count": 270.0,
+   "mean": 37.62,
+   "std": 11.72,
+   "min": 14.0,
+   "25%": 30.0,
+   "50%": 38.0,
+   "75%": 45.0,
+   "max": 70.0
+  },
+  "platelets": {
+   "count": 270.0,
+   "mean": 261522.41,
+   "std": 97633.26,
+   "min": 25100.0,
+   "25%": 210250.0,
+   "50%": 261000.0,
+   "75%": 302000.0,
+   "max": 850000.0
+  },
+  "serum_creatinine": {
+   "count": 270.0,
+   "mean": 1.36,
+   "std": 0.98,
+   "min": 0.5,
+   "25%": 0.9,
+   "50%": 1.1,
+   "75%": 1.4,
+   "max": 9.4
+  },
+  "serum_sodium": {
+   "count": 270.0,
+   "mean": 136.72,
+   "std": 4.23,
+   "min": 113.0,
+   "25%": 134.0,
+   "50%": 137.0,
+   "75%": 139.0,
+   "max": 148.0
+  }
+ },
+ "most_repeated": {
+  "age": [
+   60.0,
+   28
+  ],
+  "creatinine_phosphokinase": [
+   582.0,
+   43
+  ],
+  "ejection_fraction": [
+   35.0,
+   44
+  ],
+  "platelets": [
+   263358.03,
+   25
+  ],
+  "serum_creatinine": [
+   1.0,
+   46
+  ],
+  "serum_sodium": [
+   136.0,
+   36
+  ]
+ },
+ "selection": {
+  "k": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "km_inertia": [
+   1527.4807615950388,
+   1353.2801320686092,
+   1229.2122427659865,
+   1119.5697515902327,
+   1028.6061767252186,
+   964.8836395131796,
+   914.0568958975148,
+   878.7333466782652,
+   834.4503163759867
+  ],
+  "km_sil": [
+   0.1982679729869059,
+   0.13289760636678852,
+   0.13902649622982094,
+   0.1437703015669231,
+   0.1599953354511055,
+   0.1576342465991605,
+   0.15864174480073126,
+   0.14289350101024795,
+   0.1409885989811247
+  ],
+  "hc_sil": [
+   0.14363078103768315,
+   0.09677241924452006,
+   0.10237277202637178,
+   0.08884425241799446,
+   0.10041359915369717,
+   0.1017812878884016,
+   0.11241630590770424,
+   0.11607025818750372,
+   0.10465014463337509
+  ],
+  "km_db": [
+   2.093873678377861,
+   1.9883097539218886,
+   1.8271058638780262,
+   1.6361295049235742,
+   1.5507553415155584,
+   1.5048216754115196,
+   1.4836872804378431,
+   1.422298866145727,
+   1.3863851552469597
+  ],
+  "hc_db": [
+   2.257738196228289,
+   2.289667735550223,
+   2.0660042472926405,
+   1.8555118156082315,
+   1.7907401462519115,
+   1.7718332837701616,
+   1.700208077163332,
+   1.6933723365541238,
+   1.6776400484382052
+  ]
+ },
+ "km": {
+  "silhouette": 0.13289760636678852,
+  "davies_bouldin": 1.9883097539218886,
+  "dunn": 0.05728614463304918,
+  "wcss": 1353.2801320686094,
+  "sizes": [
+   61,
+   105,
+   133
+  ],
+  "sil_per_cluster": {
+   "A": 0.071,
+   "B": 0.176,
+   "C": 0.127
+  },
+  "neg_sil_pct": {
+   "A": 29.5,
+   "B": 0.0,
+   "C": 3.8
+  }
+ },
+ "hc": {
+  "silhouette": 0.09677241924452006,
+  "davies_bouldin": 2.289667735550223,
+  "dunn": 0.07688813875504097,
+  "wcss": 1440.533730409823,
+  "sizes": [
+   72,
+   138,
+   89
+  ],
+  "sil_per_cluster": {
+   "A": 0.062,
+   "B": 0.06,
+   "C": 0.182
+  },
+  "neg_sil_pct": {
+   "A": 31.9,
+   "B": 28.3,
+   "C": 1.1
+  }
+ },
+ "rand_km_hc": 0.6950685730960023,
+ "agreement_pct": 72.90969899665552,
+ "contingency": [
+  [
+   49,
+   11,
+   1
+  ],
+  [
+   2,
+   92,
+   11
+  ],
+  [
+   21,
+   35,
+   77
+  ]
+ ],
+ "km_single_init_rand": 0.7653015054302049,
+ "km_multi_init_rand": 0.9717577108881456,
+ "nolog_sizes": [
+  6,
+  93,
+  200
+ ],
+ "knn_impute_rand": 0.8642903638526632,
+ "knn_clusterA_kept": [
+  55,
+  61
+ ],
+ "all11_profile": {
+  "anaemia": {
+   "0": 0.38,
+   "1": 0.48,
+   "2": 0.3
+  },
+  "diabetes": {
+   "0": 0.36,
+   "1": 0.42,
+   "2": 0.32
+  },
+  "high_blood_pressure": {
+   "0": 0.21,
+   "1": 0.46,
+   "2": 0.3
+  },
+  "sex": {
+   "0": 0.97,
+   "1": 0.12,
+   "2": 0.98
+  },
+  "smoking": {
+   "0": 0.01,
+   "1": 0.0,
+   "2": 1.0
+  }
+ },
+ "all11_sil": 0.12100792124742361,
+ "linkage_sizes": {
+  "average": [
+   1,
+   3,
+   295
+  ],
+  "complete": [
+   10,
+   15,
+   274
+  ]
+ },
+ "profile_km": {
+  "A": {
+   "age": 67.0,
+   "creatinine_phosphokinase": 211.0,
+   "ejection_fraction": 30.0,
+   "platelets": 244.0,
+   "serum_creatinine": 1.83,
+   "serum_sodium": 134.0,
+   "anaemia": 40.98360655737705,
+   "diabetes": 39.34426229508197,
+   "high_blood_pressure": 32.78688524590164,
+   "sex": 68.85245901639344,
+   "smoking": 24.59016393442623,
+   "n": 61
+  },
+  "B": {
+   "age": 63.0,
+   "creatinine_phosphokinase": 135.0,
+   "ejection_fraction": 40.0,
+   "platelets": 261.0,
+   "serum_creatinine": 1.1,
+   "serum_sodium": 137.0,
+   "anaemia": 45.714285714285715,
+   "diabetes": 36.19047619047619,
+   "high_blood_pressure": 39.04761904761905,
+   "sex": 64.76190476190476,
+   "smoking": 25.71428571428571,
+   "n": 105
+  },
+  "C": {
+   "age": 55.0,
+   "creatinine_phosphokinase": 582.0,
+   "ejection_fraction": 35.0,
+   "platelets": 261.0,
+   "serum_creatinine": 1.0,
+   "serum_sodium": 137.0,
+   "anaemia": 33.83458646616541,
+   "diabetes": 36.84210526315789,
+   "high_blood_pressure": 26.31578947368421,
+   "sex": 69.17293233082707,
+   "smoking": 29.32330827067669,
+   "n": 133
+  }
+ },
+ "profile_hc": {
+  "A": {
+   "age": 64.0,
+   "creatinine_phosphokinase": 221.5,
+   "ejection_fraction": 25.0,
+   "platelets": 253.5,
+   "serum_creatinine": 1.7,
+   "serum_sodium": 134.0,
+   "anaemia": 45.83333333333333,
+   "diabetes": 37.5,
+   "high_blood_pressure": 31.944444444444443,
+   "sex": 70.83333333333334,
+   "smoking": 34.72222222222222,
+   "n": 72
+  },
+  "B": {
+   "age": 63.0,
+   "creatinine_phosphokinase": 201.5,
+   "ejection_fraction": 38.0,
+   "platelets": 246.0,
+   "serum_creatinine": 1.1,
+   "serum_sodium": 137.0,
+   "anaemia": 43.47826086956522,
+   "diabetes": 35.507246376811594,
+   "high_blood_pressure": 32.608695652173914,
+   "sex": 67.3913043478261,
+   "smoking": 24.637681159420293,
+   "n": 138
+  },
+  "C": {
+   "age": 50.0,
+   "creatinine_phosphokinase": 582.0,
+   "ejection_fraction": 38.0,
+   "platelets": 263.35803000000004,
+   "serum_creatinine": 1.0,
+   "serum_sodium": 137.0,
+   "anaemia": 28.08988764044944,
+   "diabetes": 39.325842696629216,
+   "high_blood_pressure": 31.46067415730337,
+   "sex": 65.1685393258427,
+   "smoking": 24.719101123595504,
+   "n": 89
+  }
+ },
+ "pca_var": [
+  0.239,
+  0.185
+ ],
+ "pca_loadings": {
+  "age": [
+   0.3,
+   0.55
+  ],
+  "creatinine_phosphokinase": [
+   -0.14,
+   -0.52
+  ],
+  "ejection_fraction": [
+   -0.38,
+   0.55
+  ],
+  "platelets": [
+   -0.2,
+   0.28
+  ],
+  "serum_creatinine": [
+   0.62,
+   0.15
+  ],
+  "serum_sodium": [
+   -0.56,
+   0.13
+  ]
+ }
+}
